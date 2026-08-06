@@ -1,1 +1,3 @@
-console.log("Hello via Bun!");
+import { run } from "./src/menu.ts";
+
+await run();

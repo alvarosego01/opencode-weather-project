@@ -1,0 +1,19 @@
+export interface City {
+  id: string;
+  name: string;
+  country: string;
+  latitude: number;
+  longitude: number;
+}
+
+export type TemperatureUnit = "celsius" | "fahrenheit";
+
+export interface Settings {
+  unit: TemperatureUnit;
+}
+
+export interface Store {
+  cities: City[];
+  defaultCityId: string | null;
+  settings: Settings;
+}
