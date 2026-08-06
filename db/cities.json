@@ -1,0 +1,27 @@
+{
+  "cities": [
+    {
+      "id": "09ae0c03-d180-4775-a610-8012083d3f4d",
+      "name": "Madrid",
+      "country": "España",
+      "latitude": 40.4165,
+      "longitude": -3.70256
+    },
+    {
+      "id": "3e45d4ab-79bb-4081-b7cf-2cb40ba3c0cd",
+      "name": "El Tigre",
+      "country": "Venezuela",
+      "latitude": 8.88902,
+      "longitude": -64.2527
+    },
+    {
+      "id": "1c5b42dd-559b-4f91-9c7e-b67e3f2191ca",
+      "name": "Caracas",
+      "country": "Venezuela",
+      "admin1": "Distrito Federal",
+      "latitude": 10.48801,
+      "longitude": -66.87919
+    }
+  ],
+  "defaultCityId": "3e45d4ab-79bb-4081-b7cf-2cb40ba3c0cd"
+}

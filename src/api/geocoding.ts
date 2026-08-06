@@ -1,4 +1,4 @@
-import type { GeoCandidate } from "./types.ts";
+import type { GeoCandidate } from "../types/City.ts";
 
 interface GeoResult {
   name: string;
