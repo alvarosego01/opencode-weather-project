@@ -1,5 +1,9 @@
-import { describe, it, expect } from "bun:test";
+import { describe, it, expect, beforeAll, afterAll } from "bun:test";
 import { cyan, yellow, green, red } from "../../src/utils/colors.ts";
+
+const hadNoColor = "NO_COLOR" in process.env;
+beforeAll(() => { process.env.NO_COLOR = "1"; });
+afterAll(() => { if (!hadNoColor) delete process.env.NO_COLOR; });
 
 describe("colors (non-TTY)", () => {
   it("cyan devuelve el texto sin ANSI", () => {

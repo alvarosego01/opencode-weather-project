@@ -1,7 +1,11 @@
-const enabled = process.stdout.isTTY === true;
+function isEnabled(): boolean {
+  if ("NO_COLOR" in process.env) return false;
+  if (process.env.FORCE_COLOR && process.env.FORCE_COLOR !== "0") return true;
+  return process.stdout.isTTY === true;
+}
 
 function wrap(code: string, text: string): string {
-  if (!enabled) return text;
+  if (!isEnabled()) return text;
   return `\x1b[${code}m${text}\x1b[0m`;
 }
 

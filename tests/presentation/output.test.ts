@@ -1,6 +1,10 @@
-import { describe, it, expect, afterEach, spyOn } from "bun:test";
+import { describe, it, expect, beforeAll, afterAll, afterEach, spyOn } from "bun:test";
 import { line, blank, success, error, accent, printCities } from "../../src/presentation/output.ts";
 import type { City } from "../../src/types/City.ts";
+
+const hadNoColor = "NO_COLOR" in process.env;
+beforeAll(() => { process.env.NO_COLOR = "1"; });
+afterAll(() => { if (!hadNoColor) delete process.env.NO_COLOR; });
 
 const consoleSpy = spyOn(console, "log");
 consoleSpy.mockClear();
