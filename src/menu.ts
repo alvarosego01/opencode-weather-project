@@ -1,25 +1,35 @@
 import type { Store, TemperatureUnit } from "./types.ts";
 import { load, save } from "./storage.ts";
-import { searchCity } from "./geocoding.ts";
+import { searchCities } from "./geocoding.ts";
 import { getTemperature } from "./forecast.ts";
+import { cyan, yellow, green, red } from "./colors.ts";
 
 const BORDER = "═".repeat(36);
+
+function formatLocation(city: {
+  name: string;
+  country: string;
+  admin1?: string;
+}): string {
+  if (city.admin1) return `${city.name}, ${city.admin1}, ${city.country}`;
+  return `${city.name}, ${city.country}`;
+}
 
 function renderMenu(store: Store): void {
   const count = store.cities.length;
   const unitLabel = store.settings.unit === "celsius" ? "°C" : "°F";
   console.log();
-  console.log(BORDER);
-  console.log("         WEATHER CLI");
-  console.log(BORDER);
-  console.log("  1. Clima de ciudad default");
-  console.log(`  2. Clima de todas las ciudades (${count})`);
-  console.log("  3. Buscar y agregar ciudad");
-  console.log("  4. Eliminar ciudad");
-  console.log("  5. Establecer ciudad default");
-  console.log(`  8. Ajustes (${unitLabel})`);
-  console.log("  9. Salir");
-  console.log(BORDER);
+  console.log(cyan(BORDER));
+  console.log(cyan("         WEATHER CLI"));
+  console.log(cyan(BORDER));
+  console.log(cyan("  1. Clima de ciudad default"));
+  console.log(cyan(`  2. Clima de todas las ciudades (${count})`));
+  console.log(cyan("  3. Buscar y agregar ciudad"));
+  console.log(cyan("  4. Eliminar ciudad"));
+  console.log(cyan("  5. Establecer ciudad default"));
+  console.log(cyan(`  8. Ajustes (${unitLabel})`));
+  console.log(cyan("  9. Salir"));
+  console.log(cyan(BORDER));
 }
 
 async function showDefaultWeather(store: Store): Promise<Store> {
@@ -34,10 +44,10 @@ async function showDefaultWeather(store: Store): Promise<Store> {
   }
   const result = await getTemperature(city, store.settings.unit);
   if (!result) {
-    console.log("  Error al obtener el clima.\n");
+    console.log(red("  Error al obtener el clima.\n"));
     return store;
   }
-  console.log(`  ${city.name}, ${city.country}: ${result.value}${result.symbol}\n`);
+  console.log(`  ${formatLocation(city)}: ${yellow(`${result.value}${result.symbol}`)}\n`);
   return store;
 }
 
@@ -50,9 +60,9 @@ async function showAllWeather(store: Store): Promise<Store> {
   for (const city of store.cities) {
     const result = await getTemperature(city, store.settings.unit);
     if (result) {
-      console.log(`  ${city.name}, ${city.country}: ${result.value}${result.symbol}`);
+      console.log(`  ${formatLocation(city)}: ${yellow(`${result.value}${result.symbol}`)}`);
     } else {
-      console.log(`  ${city.name}, ${city.country}: Error al obtener clima`);
+      console.log(red(`  ${formatLocation(city)}: Error al obtener clima`));
     }
   }
   console.log();
@@ -62,16 +72,41 @@ async function showAllWeather(store: Store): Promise<Store> {
 async function addCity(store: Store): Promise<Store> {
   const name = prompt("  Ingresa el nombre de la ciudad: ")?.trim();
   if (!name) {
-    console.log("  Nombre vacío. Cancelado.\n");
+    console.log(red("  Nombre vacío. Cancelado.\n"));
     return store;
   }
   console.log("  Buscando...");
-  const city = await searchCity(name);
-  if (!city) {
-    console.log(`  No se encontró la ciudad "${name}".\n`);
+  const candidates = await searchCities(name);
+  if (candidates.length === 0) {
+    console.log(red(`  No se encontró la ciudad "${name}".\n`));
     return store;
   }
-  console.log(`  ✓ ${city.name}, ${city.country} agregada.\n`);
+  if (candidates.length === 1) {
+    const c = candidates[0];
+    if (!c) return store;
+    const city = { id: crypto.randomUUID(), ...c };
+    console.log(green(`  ✓ ${formatLocation(city)} agregada.\n`));
+    return { ...store, cities: [...store.cities, city] };
+  }
+  console.log();
+  candidates.forEach((c, i) => {
+    const loc = c.admin1 ? `${c.name}, ${c.admin1}, ${c.country}` : `${c.name}, ${c.country}`;
+    console.log(`  ${i + 1}. ${loc}`);
+  });
+  const input = prompt("  Selecciona ciudad a agregar (0 = cancelar): ")?.trim();
+  if (!input || input === "0") {
+    console.log("  Cancelado.\n");
+    return store;
+  }
+  const index = parseInt(input, 10) - 1;
+  if (isNaN(index) || index < 0 || index >= candidates.length) {
+    console.log(red("  Selección inválida.\n"));
+    return store;
+  }
+  const selected = candidates[index];
+  if (!selected) return store;
+  const city = { id: crypto.randomUUID(), ...selected };
+  console.log(green(`  ✓ ${formatLocation(city)} agregada.\n`));
   return { ...store, cities: [...store.cities, city] };
 }
 
@@ -82,7 +117,7 @@ async function removeCity(store: Store): Promise<Store> {
   }
   console.log();
   store.cities.forEach((city, i) => {
-    console.log(`  ${i + 1}. ${city.name}, ${city.country}`);
+    console.log(`  ${i + 1}. ${formatLocation(city)}`);
   });
   const input = prompt("  Selecciona ciudad a eliminar: ")?.trim();
   if (!input) {
@@ -91,14 +126,14 @@ async function removeCity(store: Store): Promise<Store> {
   }
   const index = parseInt(input, 10) - 1;
   if (isNaN(index) || index < 0 || index >= store.cities.length) {
-    console.log("  Selección inválida.\n");
+    console.log(red("  Selección inválida.\n"));
     return store;
   }
   const removed = store.cities[index];
   if (!removed) return store;
   const newDefaultId =
     store.defaultCityId === removed.id ? null : store.defaultCityId;
-  console.log(`  ${removed.name} eliminada.\n`);
+  console.log(green(`  ${removed.name} eliminada.\n`));
   return {
     ...store,
     cities: store.cities.filter((c) => c.id !== removed.id),
@@ -114,7 +149,7 @@ async function setDefaultCity(store: Store): Promise<Store> {
   console.log();
   store.cities.forEach((city, i) => {
     const marker = city.id === store.defaultCityId ? " (default)" : "";
-    console.log(`  ${i + 1}. ${city.name}, ${city.country}${marker}`);
+    console.log(`  ${i + 1}. ${formatLocation(city)}${marker}`);
   });
   const input = prompt("  Selecciona ciudad default: ")?.trim();
   if (!input) {
@@ -123,12 +158,12 @@ async function setDefaultCity(store: Store): Promise<Store> {
   }
   const index = parseInt(input, 10) - 1;
   if (isNaN(index) || index < 0 || index >= store.cities.length) {
-    console.log("  Selección inválida.\n");
+    console.log(red("  Selección inválida.\n"));
     return store;
   }
   const city = store.cities[index];
   if (!city) return store;
-  console.log(`  ${city.name} establecida como default.\n`);
+  console.log(green(`  ${city.name} establecida como default.\n`));
   return { ...store, defaultCityId: city.id };
 }
 
@@ -136,7 +171,7 @@ function toggleUnit(store: Store): Store {
   const newUnit: TemperatureUnit =
     store.settings.unit === "celsius" ? "fahrenheit" : "celsius";
   const label = newUnit === "celsius" ? "Celsius" : "Fahrenheit";
-  console.log(`  Unidad cambiada a ${label}.\n`);
+  console.log(green(`  Unidad cambiada a ${label}.\n`));
   return {
     ...store,
     settings: { ...store.settings, unit: newUnit },
@@ -180,7 +215,7 @@ export async function run(): Promise<void> {
         console.log("  ¡Hasta luego!\n");
         break;
       default:
-        console.log("  Opción inválida.\n");
+        console.log(red("  Opción inválida.\n"));
     }
   }
 }

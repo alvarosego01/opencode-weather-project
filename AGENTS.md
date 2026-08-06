@@ -3,16 +3,27 @@
 ## Runtime & toolchain
 
 - Runtime is **Bun**, not Node. Use `bun install`, `bun run <file>`, `bun test`, `bun add`.
-- No scripts are defined in `package.json`. Run entrypoints directly: `bun run index.ts`.
+- `package.json` defines scripts: `start`, `dev` (`--watch`), and `build` (compile binary).
 - TypeScript with `bun-types`/`@types/bun`. Check types with `bunx tsc --noEmit`.
 - No linter or formatter is configured yet. Do not introduce lint rules without asking.
 
 ## Project shape
 
-- Single-package Bun + TypeScript CLI. Current entrypoint is `index.ts`.
-- Goal: interactive console menu (see README) that queries **Open-Meteo** (geocoding → forecast).
-- Will be compiled to a native executable via `bun build --compile` (per README).
-- `package.json` uses `"type": "module"`, `"moduleResolution": "bundler"`, and `allowImportingTsExtensions`.
+- Single-package Bun + TypeScript CLI. Entrypoint: `index.ts` → llama a `run()` de `src/menu.ts`.
+- `package.json` define tres scripts: `bun run start`, `bun run dev` (`--watch`) y `bun run build` (`bun build --compile index.ts --outfile weather`).
+- Módulo interactivo de consola (menú) que consulta **Open-Meteo** (geocoding → forecast).
+- Se compila a binario nativo vía `bun build --compile` → `./weather`.
+- Datos persistentes en `db/data.json` (relativo al cwd, se crea al guardar).
+
+### `src/`
+
+- `menu.ts` — bucle del menú interactivo y handlers de cada opción.
+- `geocoding.ts` — `searchCities(name, count=5)` sobre Open-Meteo Geocoding API; devuelve candidatos `GeoCandidate[]`.
+- `forecast.ts` — `getTemperature(city, unit)` sobre Open-Meteo Forecast API.
+- `storage.ts` — `load()` / `save(store)` usando `db/data.json`.
+- `types.ts` — tipos `City`, `GeoCandidate`, `TemperatureUnit`, `Settings`, `Store`.
+- `colors.ts` — helpers ANSI (`cyan`, `yellow`, `green`, `red`) sin dependencias externas.
+- `package.json` usa `"type": "module"`, `"moduleResolution": "bundler"`, `allowImportingTsExtensions`.
 
 ## TypeScript strictness worth noting
 

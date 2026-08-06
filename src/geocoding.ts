@@ -1,8 +1,9 @@
-import type { City } from "./types.ts";
+import type { GeoCandidate } from "./types.ts";
 
 interface GeoResult {
   name: string;
   country: string;
+  admin1?: string;
   latitude: number;
   longitude: number;
 }
@@ -11,23 +12,23 @@ interface GeoResponse {
   results?: GeoResult[];
 }
 
-export async function searchCity(name: string): Promise<City | null> {
-  const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=es&format=json`;
+export async function searchCities(
+  name: string,
+  count = 5
+): Promise<GeoCandidate[]> {
+  const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=${count}&language=es&format=json`;
   const res = await fetch(url);
-  if (!res.ok) return null;
+  if (!res.ok) return [];
 
   const data = (await res.json()) as GeoResponse;
   const results = data.results;
-  if (!results || results.length === 0) return null;
+  if (!results || results.length === 0) return [];
 
-  const first = results[0];
-  if (!first) return null;
-
-  return {
-    id: crypto.randomUUID(),
-    name: first.name,
-    country: first.country,
-    latitude: first.latitude,
-    longitude: first.longitude,
-  };
+  return results.map((r) => ({
+    name: r.name,
+    country: r.country,
+    admin1: r.admin1,
+    latitude: r.latitude,
+    longitude: r.longitude,
+  }));
 }
