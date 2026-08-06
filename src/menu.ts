@@ -1,7 +1,7 @@
 import type { Store, TemperatureUnit } from "./types.ts";
 import { load, save } from "./storage.ts";
 import { searchCities } from "./geocoding.ts";
-import { getTemperature } from "./forecast.ts";
+import { getTemperature, getSevenDayForecast, weatherCodeLabel } from "./forecast.ts";
 import { cyan, yellow, green, red } from "./colors.ts";
 
 const BORDER = "═".repeat(36);
@@ -27,6 +27,7 @@ function renderMenu(store: Store): void {
   console.log(cyan("  3. Buscar y agregar ciudad"));
   console.log(cyan("  4. Eliminar ciudad"));
   console.log(cyan("  5. Establecer ciudad default"));
+  console.log(cyan("  6. Pronóstico 7 días"));
   console.log(cyan(`  8. Ajustes (${unitLabel})`));
   console.log(cyan("  9. Salir"));
   console.log(cyan(BORDER));
@@ -167,6 +168,30 @@ async function setDefaultCity(store: Store): Promise<Store> {
   return { ...store, defaultCityId: city.id };
 }
 
+async function showSevenDayForecast(store: Store): Promise<Store> {
+  if (store.cities.length === 0) {
+    console.log("  No hay ciudades registradas.\n");
+    return store;
+  }
+  console.log();
+  for (const city of store.cities) {
+    const forecast = await getSevenDayForecast(city, store.settings.unit);
+    if (!forecast) {
+      console.log(red(`  ${formatLocation(city)}: Error al obtener pronóstico`));
+      console.log();
+      continue;
+    }
+    console.log(`  ${formatLocation(city)}:`);
+    for (const day of forecast.days) {
+      const label = weatherCodeLabel(day.weatherCode).padEnd(22);
+      const temps = yellow(`${day.tempMax}${forecast.symbol}/${day.tempMin}${forecast.symbol}`);
+      console.log(`    ${day.date}  ${label}  ${temps}`);
+    }
+    console.log();
+  }
+  return store;
+}
+
 function toggleUnit(store: Store): Store {
   const newUnit: TemperatureUnit =
     store.settings.unit === "celsius" ? "fahrenheit" : "celsius";
@@ -205,6 +230,9 @@ export async function run(): Promise<void> {
       case "5":
         store = await setDefaultCity(store);
         await save(store);
+        break;
+      case "6":
+        store = await showSevenDayForecast(store);
         break;
       case "8":
         store = toggleUnit(store);

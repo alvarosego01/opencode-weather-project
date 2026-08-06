@@ -26,3 +26,15 @@ export interface Store {
   defaultCityId: string | null;
   settings: Settings;
 }
+
+export interface DailyForecast {
+  date: string;
+  tempMax: number;
+  tempMin: number;
+  weatherCode: number;
+}
+
+export interface SevenDayForecast {
+  symbol: string;
+  days: DailyForecast[];
+}
